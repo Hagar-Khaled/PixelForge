@@ -1,0 +1,18 @@
+refrence.txt
+test_test.py
+
+# ignore test images and outputs
+test.jpg
+test_outputs
+test2.jpg
+test_outputs2
+test3.jpg
+test_outputs3
+test4.jpg
+test_outputs4
+rdj.jpg
+test_rdj
+test5.jpg
+test_output5
+
+__pycache__
