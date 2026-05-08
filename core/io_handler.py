@@ -16,7 +16,7 @@ def base64_to_matrix(image_b64: str, max_width: int = 600) -> ImageMatrix:
     image_data = base64.b64decode(image_b64)
     image = Image.open(io.BytesIO(image_data)).convert('RGB')
     # Resize (maintaining aspect ratio)
-    if image.width > max_width:
+    if max_width and image.width > max_width:
         ratio = max_width / image.width
         new_height = int(image.height * ratio)
         image = image.resize((max_width, new_height), Image.Resampling.LANCZOS)
@@ -38,5 +38,5 @@ def matrix_to_base64(image_matrix: ImageMatrix) -> str:
         for x in range(width):
             image.putpixel((x, y), image_matrix[y][x])
     buffered = io.BytesIO()
-    image.save(buffered, format="JPEG") #to reduce base64 payload sent to the frontend
+    image.save(buffered, format="JPEG", quality=95)
     return base64.b64encode(buffered.getvalue()).decode('utf-8')

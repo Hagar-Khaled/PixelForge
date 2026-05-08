@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 
 interface SignUpProps {
-  onSignUp: (name: string, email: string) => void;
+  onSignUp: (name: string, email: string, password: string) => Promise<void>;
   onGoSignIn: () => void;
 }
 
@@ -22,16 +22,20 @@ export default function SignUp({ onSignUp, onGoSignIn }: SignUpProps) {
     setStep(2);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !password) { setError('Please fill in all fields.'); return; }
     if (password.length < 6) { setError('Password must be at least 6 characters.'); return; }
     setLoading(true);
     setError('');
-    setTimeout(() => {
+    try {
+      await onSignUp(name, email, password);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Sign-up failed.';
+      setError(message);
+    } finally {
       setLoading(false);
-      onSignUp(name, email);
-    }, 1400);
+    }
   };
 
   return (

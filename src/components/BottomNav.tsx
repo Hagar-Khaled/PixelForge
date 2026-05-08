@@ -1,6 +1,6 @@
 
 
-type Page = 'profile' | 'camera' | 'discover';
+type Page = 'profile' | 'camera';
 
 interface BottomNavProps {
   activePage: Page;
@@ -31,16 +31,7 @@ export default function BottomNav({ activePage, onNavigate }: BottomNavProps) {
         </div>
       </div>
 
-      {/* Discover */}
-      <div className={`nav-item ${activePage === 'discover' ? 'active' : ''}`} onClick={() => onNavigate('discover')}>
-        <span className="nav-icon">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="11" cy="11" r="8"/>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-          </svg>
-        </span>
-        <span className="nav-label">Discover</span>
-      </div>
+      <div style={{ width: '86px' }} />
     </div>
   );
 }

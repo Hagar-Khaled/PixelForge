@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 
 interface SignInProps {
-  onSignIn: (email: string) => void;
+  onSignIn: (email: string, password: string) => Promise<void>;
   onGoSignUp: () => void;
 }
 
@@ -12,15 +12,19 @@ export default function SignIn({ onSignIn, onGoSignUp }: SignInProps) {
   const [error, setError] = useState('');
   const [showPass, setShowPass] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !password) { setError('Please fill in all fields.'); return; }
     setLoading(true);
     setError('');
-    setTimeout(() => {
+    try {
+      await onSignIn(email, password);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Sign-in failed.';
+      setError(message);
+    } finally {
       setLoading(false);
-      onSignIn(email);
-    }, 1200);
+    }
   };
 
   return (
