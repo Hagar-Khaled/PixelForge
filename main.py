@@ -3,6 +3,7 @@ import os
 from typing import Any, Callable, Dict, Optional
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -13,6 +14,27 @@ from database import Base, engine
 from filters import ascii_art, black_and_white, cartoon, pop_art, retro, watercolor
 
 app = FastAPI(title="CV Filters API")
+
+
+def _get_cors_origins() -> list[str]:
+	origins = os.getenv("CORS_ORIGINS")
+	if origins:
+		return [origin.strip() for origin in origins.split(",") if origin.strip()]
+	return [
+		"http://localhost:5173",
+		"http://127.0.0.1:5173",
+		"http://localhost:4173",
+		"http://127.0.0.1:4173",
+	]
+
+
+app.add_middleware(
+	CORSMiddleware,
+	allow_origins=_get_cors_origins(),
+	allow_credentials=True,
+	allow_methods=["*"],
+	allow_headers=["*"],
+)
 
 Base.metadata.create_all(bind=engine)
 
@@ -107,7 +129,7 @@ def list_filters():
 @app.post("/apply", response_model=ApplyResponse)
 def apply_filter(payload: ApplyRequest):
 	image_b64 = _normalize_base64(payload.image_b64)
-	image_matrix = base64_to_matrix(image_b64)
+	image_matrix = base64_to_matrix(image_b64, max_width=0)
 	return _apply_filter(payload.filter, image_matrix, payload.options)
 
 
@@ -115,6 +137,6 @@ def apply_filter(payload: ApplyRequest):
 async def apply_filter_file(filter: str, file: UploadFile = File(...), new_width: Optional[int] = None):
 	file_bytes = await file.read()
 	image_b64 = base64.b64encode(file_bytes).decode("utf-8")
-	image_matrix = base64_to_matrix(image_b64)
+	image_matrix = base64_to_matrix(image_b64, max_width=0)
 	options = {"new_width": new_width} if new_width is not None else None
 	return _apply_filter(filter, image_matrix, options)
