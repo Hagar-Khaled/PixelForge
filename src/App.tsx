@@ -14,7 +14,7 @@ import {
   updateProfile,
   type TokenPair,
 } from './api/auth';
-import { createImage, listImages, type SavedImageRead } from './api/images';
+import { createImage, deleteImage, listImages, type SavedImageRead } from './api/images';
 
 type AuthPage = 'signin' | 'signup';
 type AppPage = 'profile' | 'camera';
@@ -178,6 +178,15 @@ export default function App() {
     setSavedImages((prev) => [created, ...prev]);
   };
 
+  const handleDeleteImage = async (imageId: number) => {
+    if (!tokens?.access_token) {
+      throw new Error('Not authenticated');
+    }
+
+    await deleteImage(tokens.access_token, imageId);
+    setSavedImages((prev) => prev.filter((image) => image.id !== imageId));
+  };
+
   // AUTH FLOW
   if (!isAuthenticated) {
     if (authPage === 'signup') {
@@ -218,6 +227,7 @@ export default function App() {
           bio={profileBio}
           avatarB64={profileAvatar}
           onUpdateProfile={handleProfileUpdate}
+          onDeleteImage={handleDeleteImage}
         />
       )}
       <BottomNav

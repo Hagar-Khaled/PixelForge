@@ -34,3 +34,10 @@ export async function createImage(token: string, payload: SavedImageCreate): Pro
     body: JSON.stringify(payload),
   });
 }
+
+export async function deleteImage(token: string, imageId: number): Promise<void> {
+  await apiFetch<void>(`/images/${imageId}`, {
+    method: "DELETE",
+    token,
+  });
+}

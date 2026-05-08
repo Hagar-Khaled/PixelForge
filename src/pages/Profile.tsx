@@ -16,6 +16,7 @@ interface ProfileProps {
   bio: string;
   avatarB64: string | null;
   onUpdateProfile: (payload: { displayName?: string; bio?: string; avatarB64?: string | null }) => Promise<void>;
+  onDeleteImage: (imageId: number) => Promise<void>;
 }
 
 const SNAP_MEMORIES = [
@@ -37,11 +38,13 @@ interface LightboxProps {
   onClose: () => void;
   onPrev: () => void;
   onNext: () => void;
+  onDelete: () => Promise<void>;
   hasPrev: boolean;
   hasNext: boolean;
+  isDeleting: boolean;
 }
 
-function Lightbox({ image, onClose, onPrev, onNext, hasPrev, hasNext }: LightboxProps) {
+function Lightbox({ image, onClose, onPrev, onNext, onDelete, hasPrev, hasNext, isDeleting }: LightboxProps) {
   const handleDownload = () => {
     if (image.is_ascii && image.ascii_text) {
       const blob = new Blob([image.ascii_text], { type: 'text/plain' });
@@ -134,6 +137,34 @@ function Lightbox({ image, onClose, onPrev, onNext, hasPrev, hasNext }: Lightbox
               <line x1="12" y1="15" x2="12" y2="3"/>
             </svg>
             Download
+          </button>
+          {/* Delete */}
+          <button
+            onClick={onDelete}
+            title="Delete"
+            disabled={isDeleting}
+            style={{
+              background: 'rgba(255,69,58,0.15)', color: '#ff6b6b',
+              border: '1px solid rgba(255,69,58,0.35)',
+              borderRadius: '10px',
+              padding: '0.45rem 0.75rem',
+              fontWeight: 700, fontSize: '0.8rem',
+              cursor: isDeleting ? 'wait' : 'pointer',
+              display: 'flex', alignItems: 'center', gap: '0.35rem',
+              opacity: isDeleting ? 0.65 : 1,
+              transition: 'background 0.15s',
+            }}
+            onMouseOver={e => { if (!isDeleting) e.currentTarget.style.background = 'rgba(255,69,58,0.25)'; }}
+            onMouseOut={e => (e.currentTarget.style.background = 'rgba(255,69,58,0.15)')}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+              <path d="M10 11v6"/>
+              <path d="M14 11v6"/>
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+            </svg>
+            {isDeleting ? 'Deleting...' : 'Delete'}
           </button>
           {/* Close */}
           <button
@@ -258,7 +289,7 @@ function Lightbox({ image, onClose, onPrev, onNext, hasPrev, hasNext }: Lightbox
 }
 
 
-export default function Profile({ userName, userEmail, onSignOut, savedImages, bio, avatarB64, onUpdateProfile }: ProfileProps) {
+export default function Profile({ userName, userEmail, onSignOut, savedImages, bio, avatarB64, onUpdateProfile, onDeleteImage }: ProfileProps) {
   const [editing, setEditing] = useState(false);
   const [localBio, setLocalBio] = useState(bio || "Living for the perfect snap ✨ Filter addict 🎨");
   const [tempBio, setTempBio] = useState(localBio);
@@ -268,6 +299,8 @@ export default function Profile({ userName, userEmail, onSignOut, savedImages, b
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const [avatarError, setAvatarError] = useState('');
+  const [deleteError, setDeleteError] = useState('');
+  const [deletingImageId, setDeletingImageId] = useState<number | null>(null);
 
   // Lightbox state
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -276,6 +309,32 @@ export default function Profile({ userName, userEmail, onSignOut, savedImages, b
   const closeLightbox = () => setLightboxIndex(null);
   const goToPrev = () => setLightboxIndex(i => (i !== null && i > 0 ? i - 1 : i));
   const goToNext = () => setLightboxIndex(i => (i !== null && i < savedImages.length - 1 ? i + 1 : i));
+
+  const handleDeleteImage = async (image: SavedImage, index: number) => {
+    const shouldDelete = window.confirm(`Delete "${image.name || 'this snap'}"?`);
+    if (!shouldDelete) {
+      return;
+    }
+
+    try {
+      setDeletingImageId(image.id);
+      setDeleteError('');
+      await onDeleteImage(image.id);
+      if (lightboxIndex !== null) {
+        if (savedImages.length <= 1) {
+          setLightboxIndex(null);
+        } else if (index >= savedImages.length - 1) {
+          setLightboxIndex(savedImages.length - 2);
+        } else {
+          setLightboxIndex(index);
+        }
+      }
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Delete failed.');
+    } finally {
+      setDeletingImageId(null);
+    }
+  };
 
   useEffect(() => {
     if (!editing) {
@@ -309,8 +368,10 @@ export default function Profile({ userName, userEmail, onSignOut, savedImages, b
           onClose={closeLightbox}
           onPrev={goToPrev}
           onNext={goToNext}
+          onDelete={() => handleDeleteImage(savedImages[lightboxIndex], lightboxIndex)}
           hasPrev={lightboxIndex > 0}
           hasNext={lightboxIndex < savedImages.length - 1}
+          isDeleting={deletingImageId === savedImages[lightboxIndex].id}
         />
       )}
 
@@ -512,6 +573,11 @@ export default function Profile({ userName, userEmail, onSignOut, savedImages, b
       </div>
 
       <p className="profile-section-title">Recent Memories</p>
+      {deleteError && (
+        <p style={{ color: '#ff6b6b', fontSize: '0.78rem', padding: '0 1.5rem', marginTop: '-0.5rem' }}>
+          {deleteError}
+        </p>
+      )}
       <div className="snap-grid">
         {snapCount > 0
           ? savedImages.map((item, index) => (
@@ -594,6 +660,31 @@ export default function Profile({ userName, userEmail, onSignOut, savedImages, b
                         <line x1="12" y1="15" x2="12" y2="3"/>
                       </svg>
                     </div>
+                    {/* Delete icon */}
+                    <button
+                      title="Delete"
+                      disabled={deletingImageId === item.id}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void handleDeleteImage(item, index);
+                      }}
+                      style={{
+                        width: '20px', height: '20px',
+                        background: 'rgba(255,69,58,0.9)',
+                        border: 'none', borderRadius: '6px',
+                        padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        cursor: deletingImageId === item.id ? 'wait' : 'pointer',
+                        opacity: deletingImageId === item.id ? 0.65 : 1,
+                      }}
+                    >
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5">
+                        <polyline points="3 6 5 6 21 6"/>
+                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                        <path d="M10 11v6"/>
+                        <path d="M14 11v6"/>
+                        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                      </svg>
+                    </button>
                   </div>
                   {/* Filter label */}
                   <span style={{ fontSize: '0.6rem', color: '#fff', fontWeight: 600, alignSelf: 'flex-start' }}>
